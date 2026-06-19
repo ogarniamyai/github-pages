@@ -3,26 +3,120 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Strona testowa</title>
+  <title>ogarniamy.ai — test</title>
   <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-family: system-ui, sans-serif;
-      background: #0d1117;
-      color: #e6edf3;
-      text-align: center;
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; background: #0a0e14; }
+    canvas { display: block; position: fixed; inset: 0; }
+    .overlay {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; pointer-events: none;
+      font-family: system-ui, -apple-system, sans-serif;
     }
-    h1 { font-size: 2.5rem; margin: 0 0 .5rem; }
-    p { color: #8b949e; }
+    h1 {
+      font-size: clamp(2rem, 8vw, 4.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc, #38bdf8);
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer 6s linear infinite;
+    }
+    p {
+      margin-top: 1rem;
+      color: #64748b;
+      font-size: clamp(0.9rem, 3vw, 1.15rem);
+      letter-spacing: 0.05em;
+      opacity: 0;
+      animation: fadeUp 1.2s ease 0.4s forwards;
+    }
+    @keyframes shimmer { to { background-position: 300% 0; } }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
-  <h1>Działa! 🎉</h1>
-  <p>To jest testowa strona wystawiona przez GitHub Pages.</p>
+  <canvas id="c"></canvas>
+  <div class="overlay">
+    <h1>ogarniamy.ai</h1>
+    <p>Rośnij razem z technologią</p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    let w, h, particles;
+    const mouse = { x: null, y: null, r: 140 };
+
+    function resize() {
+      w = canvas.width = innerWidth;
+      h = canvas.height = innerHeight;
+      const count = Math.min(120, Math.floor((w * h) / 12000));
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: (Math.random() - 0.5) * 0.6
+      }));
+    }
+
+    function step() {
+      ctx.clearRect(0, 0, w, h);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > w) p.vx *= -1;
+        if (p.y < 0 || p.y > h) p.vy *= -1;
+
+        if (mouse.x !== null) {
+          const dx = p.x - mouse.x, dy = p.y - mouse.y;
+          const d = Math.hypot(dx, dy);
+          if (d < mouse.r) {
+            const f = (mouse.r - d) / mouse.r;
+            p.x += (dx / d) * f * 2;
+            p.y += (dy / d) * f * 2;
+          }
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+      }
+
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const a = particles[i], b = particles[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < 120) {
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.strokeStyle = `rgba(129,140,248,${(1 - d / 120) * 0.4})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    addEventListener('resize', resize);
+    addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    addEventListener('mouseout', () => { mouse.x = mouse.y = null; });
+    addEventListener('touchmove', e => {
+      const t = e.touches[0];
+      mouse.x = t.clientX; mouse.y = t.clientY;
+    }, { passive: true });
+    addEventListener('touchend', () => { mouse.x = mouse.y = null; });
+
+    resize();
+    step();
+  </script>
 </body>
 </html>
